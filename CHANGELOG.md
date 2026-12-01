@@ -5,7 +5,7 @@ Aktuelle Version: `1.2.0`
 ## [1.2.0] – 2026-12-01
 - **Neu:** Plätze in Kisten/Lagern, Fahrzeugen und Drohnen lassen sich jetzt genauso wie im Rucksack per `Linker Alt + Linksklick` sperren und entsperren (mit rotem Schloss-Symbol).
 - **Neu:** Gesperrte Behälter-Plätze sind vollständig vor ProxiStack geschützt — sie werden beim Herstellen, Reparieren, Upgraden, Nachladen, Bemalen, bei Quests/Challenges sowie beim Auffüllen komplett ignoriert.
-- **Status:** Auf NexusMods veröffentlicht — **offen:** Mod-Beschreibung (DE/EN) noch nicht um das Sperren von Plätzen in Kisten, Fahrzeugen und Drohnen (Linke Alt + Linksklick) ergänzt.
+- **Status:** Auf NexusMods veröffentlicht (Modbeschreibung DE/EN inkl. Slot-Sperre aktualisiert)
 
 ## [1.1.9] – 2026-10-28
 - **Geändert:** Die Schaltflächen für „Auffüllen“ und „Einlagern“ sitzen jetzt in der Kopfzeile des Rucksacks, sodass sie keine Standard-Schaltflächen mehr verdecken.

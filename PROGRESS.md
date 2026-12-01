@@ -1105,3 +1105,34 @@ mit `pos="100, -20"` (Restock) und `pos="140, -20"` (Stash) – also **genau auf
 - Die Mod-Version steht wieder korrekt auf **1.1.9** (war zwischenzeitlich durch den fehlgeschlagenen 1.1.10-Save auf 1.1.10 gesprungen).
 
 **Offen:** Die alte Fix-Zeile bleibt bis auf Weiteres stehen. Beim nächsten echten Upload (neue Version) einmal gegenprüfen, ob Nexus das Feld bei einer *neuen* Datei übernimmt — falls ja, dort `for 7DTD <Version>` setzen. Falls nein: Feld als nicht pflegbar dokumentieren (Support-Ticket wäre der einzige Weg).
+
+---
+
+## Stand: 01.12.2026 — v1.2.0 veröffentlicht (NexusMods + GitHub) und Beschreibung nachgezogen
+
+**Aktion:** v1.2.0 in einem Durchgang über die Nexus-API v3 und das Quell-Repo veröffentlicht, danach die Modbeschreibung korrigiert.
+
+**Nexus (Mod 12082, interne ID `4548370378546`, Datei-Zeile `8103675`)**
+- Upload über `POST /uploads` (mit `md5` + `Content-MD5` — ab 01.12.2026 Pflicht) → `PUT` → `finalise` → `POST /mod-files/8103675/versions`.
+- Neue Version **1.2.0** auf der bestehenden Zeile, `update_mod_version: true`; 1.1.9 ist automatisch nach *Old files* gerutscht. Dateizeile umbenannt (`PUT /mod-files/{id}`) von „ProxiStack 1.1.6 for 7 Days v3.3“ auf **ProxiStack for 7D2D 3.4**.
+- **Datei-Beschreibung** (das Feld, das der Web-Form-Weg nie speicherte) wurde über `POST /mod-files/{id}/versions` mit `description: "For 7DTD 3.4"` geschrieben und ist öffentlich sichtbar — der offene Punkt aus dem Oktober ist damit erledigt.
+- Changelog über `POST /mods/{id}/changelogs` (anhängend, kann keine alten Einträge löschen): zwei Zeilen zur Slot-Sperre. Öffentlich unter *Logs* verifiziert.
+- **Kosmetischer Altbestand:** Der 1.1.9-Changelog steht dort vierfach (Überbleibsel der früheren „Edit changelog“-Versuche). Die API kann Changelogs nur anhängen — Bereinigung nur manuell im Web-Formular.
+- Beschreibung über `PATCH /mods/{id}` (basiert auf dem **live** gespeicherten Text, nicht auf der lokalen Datei — die war seit 1.1.9 auseinandergelaufen): Slot-Sperre in Kisten/Fahrzeugen/Drohnen (Alt + Linksklick, rotes Schloss), vollständiger Schutz, Schaltflächen in der Kopfzeile; Voraussetzung von „v3.3“ auf **V3.4** korrigiert; falscher Satz „the needed Harmony library is included in the package“ ersetzt (das Paket enthält bewusst keine Harmony-DLL).
+- **API-Falle (neu dokumentiert):** `PATCH` escaped `<`/`>` und wandelt jede Zeile in `<br />`. Wer den zurückgelesenen Text unverändert zurückschickt, bekommt `&lt;br /&gt;` auf der Seite. Lösung: gespeicherten Text zu reinem BBCode normalisieren (keine `<br />`), `[/*]`-Abschlüsse an den `[*]`-Zeilen ergänzen, dann senden.
+- Öffentlich anonym geprüft (Firecrawl, `maxAge: 0`): Version 1.2.0, *Last updated 01 Dec 2026 4:12AM*, Main-Datei 37 KB „For 7DTD 3.4“, Virenscan *Safe to use*, Changelog-Block 1.2.0 vorhanden.
+
+**GitHub (`hewal-dev/ProxiStack`)**
+- Commit `aaec55c` „ProxiStack 1.2.0 – Slot-Sperren in Kisten, Fahrzeugen und Drohnen“ (12 Dateien, keine Binaries im Index).
+- Portabilität erneut bewiesen: `git archive HEAD` in ein leeres Verzeichnis, dort `bash build.sh <Spielverzeichnis>` → `BUILD SUCCESSFUL`, DLL `e98ec209…` **byte-identisch** zur ausgelieferten.
+- Release https://github.com/hewal-dev/ProxiStack/releases/tag/v1.2.0 (Latest, Tag zeigt auf `aaec55c`), Asset `ProxiStack-Proximity-Crafting-and-Stashing-1.2.0.zip` 38104 Bytes, heruntergeladen und geprüft: SHA-256 `f650282aa6422efaa18a6b3b8ebd34b5c054ab236aa62fd9f4f3c0b5217c5442` = Nexus-Datei = Live-Testordner-Build.
+- `gh release view --json isLatest` existiert in dieser `gh`-Version nicht (client-seitige Feldprüfung); „Latest“ steht in `gh release list`.
+
+**Dateien**
+- `NEXUS_DESCRIPTION_EN.md` aus dem live gespeicherten Text neu erzeugt (Validator PASS, Kurzbeschreibung 276 Zeichen), `NEXUS_DESCRIPTION_DE.md` inhaltlich gleichgezogen.
+- `CHANGELOG.md` neu im Repo (Spielertext, Statuszeile „Auf NexusMods veröffentlicht“).
+
+**Offen**
+- [ ] 1.1.9-Changelog-Duplikate im Web-Formular aufräumen (kein API-Weg).
+- [ ] Ingame-Optik der Sperre in Kiste/Fahrzeug/Drohne weiterhin nur vom Nutzer bestätigt, nicht vom Agenten.
+- [ ] FarmSense: lokal 1.0.4, GitHub v1.0.3, Nexus 1.0.3 — 1.0.4 ist noch nirgends veröffentlicht; GitHub folgt erst nach dem Nexus-Release.

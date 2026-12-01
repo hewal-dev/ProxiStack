@@ -37,15 +37,12 @@ Fueling vehicles and generators from storage is deliberately not changed. Vanill
 When a loot or container window is open, the ProxiStack buttons are hidden so they do not overlap the vanilla transfer buttons. They remain available while riding a vehicle when no loot window is open.
 [line]
 [heading][color=#e8892a]Configuration[/color][/heading]
-On first launch, ProxiStack creates
-[code]ProxiStackConfig.xml[/code]inside the mod folder. It contains settings for ranges, colors, storage sources, consumption priority, and individual features.
+On first launch, ProxiStack creates ProxiStackConfig.xml inside the mod folder. It contains settings for ranges, colors, storage sources, consumption priority, and individual features.
 [line]
 [heading][color=#e8892a]Installation[/color][/heading]
 [list=1]
 [*]Download and extract the archive.
-[*]Copy the complete
-[code]ProxiStack[/code]folder into
-[code]7 Days To Die/Mods/[/code].
+[*]Copy the complete ProxiStack folder into 7 Days To Die/Mods/.
 [*]Disable EAC.
 [*]Fully restart the game.
 [/list]
@@ -56,14 +53,14 @@ Expected path:
 [list]
 [*]7 Days to Die V3.4.
 [*]EAC must be disabled.
-[*]No separate dependency download is required. The mod is compiled against the Harmony library that 7 Days to Die ships itself ([code]Mods/0_TFP_Harmony[/code]). The package deliberately contains no Harmony DLL, because a second copy inside a mod folder can cause errors at startup. If you installed version 1.1.6 or older, delete [code]Mods/ProxiStack/0Harmony.dll[/code].
+[*]No separate dependency download is required. The mod is compiled against the Harmony library that 7 Days to Die ships itself (Mods/0_TFP_Harmony). The package deliberately contains no Harmony DLL, because a second copy inside a mod folder can cause errors at startup. If you installed version 1.1.6 or older, delete Mods/ProxiStack/0Harmony.dll.
 [*]The mod works in multiplayer with hosted games and dedicated servers, but has not yet been extensively tested in multiplayer. Install it on the host or server and on every participating client.
 [/list]
 [line]
 [heading][color=#e8892a]Compatibility[/color][/heading]
 ProxiStack extends inventory, crafting, ammunition, repair, and storage workflows. Conflicts are most likely with mods that patch the same game methods or significantly alter the backpack header.
 An additional UI entry is included for
-[code]windowBackpackAGF[/code]. Other heavily modified backpack windows may require a small XUi compatibility patch.
+windowBackpackAGF. Other heavily modified backpack windows may require a small XUi compatibility patch.
 Universal compatibility with every overhaul or UI mod is not guaranteed.
 [line]
 [heading][color=#e8892a]Known limitations[/color][/heading]
