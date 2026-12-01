@@ -224,7 +224,7 @@ namespace ProxiStack
                     writer.WriteLine("\t<!-- Enable the Restock feature (refilling ammo/food from nearby chests) -->");
                     writer.WriteLine($"\t<EnableForRestock>{EnableForRestock}</EnableForRestock>");
                     writer.WriteLine("");
-                    writer.WriteLine("\t<!-- Enable slot locking in player backpack to prevent stashing locked slots -->");
+                    writer.WriteLine("\t<!-- Enable slot locking in backpack and storage containers (chests, vehicles, drones) via Alt+Click -->");
                     writer.WriteLine($"\t<EnableForLock>{EnableForLock}</EnableForLock>");
                     writer.WriteLine("");
                     writer.WriteLine("\t<!-- 3D distance from player to stash items (Format: X Y Z) -->");

@@ -220,14 +220,69 @@ class WorkstationConsumptionTests(unittest.TestCase):
             self.assertNotIn("DiagPatch", text, msg=name)
 
 
+class ContainerSlotLockTests(unittest.TestCase):
+    def test_loot_and_bag_containers_are_patched_for_slot_locks(self):
+        source = PATCHES.read_text(encoding="utf-8")
+        for target in (
+            'typeof(XUiC_LootWindow), "Init"',
+            'typeof(XUiC_LootWindow), "OnOpen"',
+            'typeof(XUiC_BagContainer), "Init"',
+            'typeof(XUiC_BagContainer), "OnOpen"',
+        ):
+            self.assertIn(target, source)
+        self.assertIn("ToggleLootSlotLock(", source)
+        self.assertIn("UpdateLootLockedSlotUI(", source)
+        self.assertIn("ToggleBagSlotLock(", source)
+        self.assertIn("UpdateBagLockedSlotUI(", source)
+
+    def test_container_lock_helpers_update_slots_color_and_cache(self):
+        manager = MANAGER.read_text(encoding="utf-8")
+        for sig in (
+            "public static void ToggleLootSlotLock(",
+            "public static void ToggleBagSlotLock(",
+        ):
+            body = method_body(manager, sig)
+            self.assertIn("UpdateLockedSlots(", body)
+            self.assertIn("ApplyLockIconColor(", body)
+            self.assertIn("InvalidateCraftingItemsCache()", body)
+            self.assertIn("UserLockMode", body)
+
+        for sig in (
+            "public static void UpdateLootLockedSlotUI(",
+            "public static void UpdateBagLockedSlotUI(",
+        ):
+            body = method_body(manager, sig)
+            self.assertIn("ApplyContainerLockUI(", body)
+
+    def test_container_slot_locks_protect_crafting_counting_removal_and_restock(self):
+        helper = HELPER.read_text(encoding="utf-8")
+        for sig in (
+            "private static List<ItemStack> BuildNearbyCraftingItems(",
+            "public static int GetNearbyItemCount(",
+            "public static int RemoveNearbyItems(",
+        ):
+            body = method_body(helper, sig)
+            self.assertIn("IsSlotLocked(", body)
+
+        sources_body = method_body(helper, "public static List<StorageSource> GetNearbySources(")
+        self.assertIn("ItemGrid = storage.ItemGrid", sources_body)
+        self.assertIn("ItemGrid = bagGrid", sources_body)
+
+        manager = MANAGER.read_text(encoding="utf-8")
+        restock_body = method_body(manager, "private static bool FillExistingBackpackStacks(")
+        self.assertIn("ContainerHelper.IsSlotLocked(sourceGrid, sourceIndex)", restock_body)
+        self.assertIn("result.ItemGrid", method_body(manager, "public static void PerformRestockLocal()"))
+        self.assertIn("result.ItemGrid", method_body(manager, "public static void PerformRestockClient("))
+
+
 class VersionTests(unittest.TestCase):
-    def test_bugfix_release_is_1_1_9(self):
+    def test_release_version_is_1_2_0(self):
         root = ET.parse(MODINFO).getroot()
         version_element = root.find("Version")
         if version_element is None:
             self.fail("ModInfo.xml has no Version element")
         version = version_element.attrib["value"]
-        self.assertEqual("1.1.9", version)
+        self.assertEqual("1.2.0", version)
 
     def test_startup_banner_matches_modinfo_version(self):
         """Startmeldung und ModInfo.xml dürfen nicht auseinanderlaufen."""

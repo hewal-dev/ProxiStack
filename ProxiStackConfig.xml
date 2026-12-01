@@ -60,7 +60,7 @@
 	<!-- Enable the Restock feature (refilling ammo/food from nearby chests) -->
 	<EnableForRestock>true</EnableForRestock>
 
-	<!-- Enable slot locking in player backpack to prevent stashing locked slots -->
+	<!-- Enable slot locking in backpack and storage containers (chests, vehicles, drones) via Alt+Click -->
 	<EnableForLock>true</EnableForLock>
 
 	<!-- 3D distance from player to stash items (Format: X Y Z) -->

@@ -49,7 +49,6 @@ namespace ProxiStack
                     if (qrBtn != null)
                         qrBtn.OnPress += (XUiController sender, int mouseBtn) => ProxiStackManager.DoRestock();
 
-                    var config = ProxiStackMod.Instance.Config;
                     XUiController[] slots = ProxiStackManager.Backpack?.GetItemStackControllers();
                     if (slots != null)
                     {
@@ -57,13 +56,7 @@ namespace ProxiStack
                         {
                             slots[i].OnPress += (XUiController sender, int btn) =>
                             {
-                                if (!config.EnableForLock) return;
-                                
-                                KeyCode lockKey = KeyCode.LeftAlt;
-                                if (config.LockHotkeys != null && config.LockHotkeys.Length > 0)
-                                    lockKey = config.LockHotkeys[0];
-
-                                if (!Input.GetKey(lockKey))
+                                if (!ProxiStackManager.IsLockHotkeyHeld())
                                     return;
 
                                 ProxiStackManager.ToggleSlotLock(sender as XUiC_ItemStack);
@@ -85,6 +78,84 @@ namespace ProxiStack
             public static void Postfix()
             {
                 ProxiStackManager.UpdateLockedSlotUI();
+            }
+        }
+
+        // Patch 2b: LootWindow (Kisten/Welt-Behälter) – Alt+Klick & Lock-Farbe
+        [HarmonyPatch(typeof(XUiC_LootWindow), "Init")]
+        private class Patch_LootWindow_Init
+        {
+            public static void Postfix(XUiC_LootWindow __instance)
+            {
+                try
+                {
+                    XUiController[] slots = __instance?.lootContainer?.GetItemStackControllers();
+                    if (slots != null)
+                    {
+                        for (int i = 0; i < slots.Length; i++)
+                        {
+                            slots[i].OnPress += (XUiController sender, int btn) =>
+                            {
+                                if (!ProxiStackManager.IsLockHotkeyHeld())
+                                    return;
+
+                                ProxiStackManager.ToggleLootSlotLock(__instance, sender as XUiC_ItemStack);
+                            };
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Log.Warning($"[ProxiStack] LootWindow Init patch: {ex.Message}");
+                }
+            }
+        }
+
+        [HarmonyPatch(typeof(XUiC_LootWindow), "OnOpen")]
+        private class Patch_LootWindow_OnOpen
+        {
+            public static void Postfix(XUiC_LootWindow __instance)
+            {
+                ProxiStackManager.UpdateLootLockedSlotUI(__instance);
+            }
+        }
+
+        // Patch 2c: BagContainer (Fahrzeuge/Drohnen/Entity-Taschen) – Alt+Klick & Lock-Farbe
+        [HarmonyPatch(typeof(XUiC_BagContainer), "Init")]
+        private class Patch_BagContainer_Init
+        {
+            public static void Postfix(XUiC_BagContainer __instance)
+            {
+                try
+                {
+                    XUiController[] slots = __instance?.GetItemStackControllers();
+                    if (slots != null)
+                    {
+                        for (int i = 0; i < slots.Length; i++)
+                        {
+                            slots[i].OnPress += (XUiController sender, int btn) =>
+                            {
+                                if (!ProxiStackManager.IsLockHotkeyHeld())
+                                    return;
+
+                                ProxiStackManager.ToggleBagSlotLock(__instance, sender as XUiC_ItemStack);
+                            };
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Log.Warning($"[ProxiStack] BagContainer Init patch: {ex.Message}");
+                }
+            }
+        }
+
+        [HarmonyPatch(typeof(XUiC_BagContainer), "OnOpen")]
+        private class Patch_BagContainer_OnOpen
+        {
+            public static void Postfix(XUiC_BagContainer __instance)
+            {
+                ProxiStackManager.UpdateBagLockedSlotUI(__instance);
             }
         }
 

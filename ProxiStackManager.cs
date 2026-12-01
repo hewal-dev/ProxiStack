@@ -196,7 +196,7 @@ namespace ProxiStack
 
                 foreach (var result in containers)
                 {
-                    if (FillExistingBackpackStacks(player.bag, result.Items))
+                    if (FillExistingBackpackStacks(player.bag, result.Items, result.ItemGrid))
                         result.TileEntity.SetModified();
                 }
             }
@@ -220,7 +220,7 @@ namespace ProxiStack
                     var result = ContainerHelper.GetLootableAtPosition(center + offset);
                     if (result.TileEntity == null || result.Storage == null) continue;
 
-                    if (FillExistingBackpackStacks(player.bag, result.Items))
+                    if (FillExistingBackpackStacks(player.bag, result.Items, result.ItemGrid))
                         result.TileEntity.SetModified();
                 }
             }
@@ -234,8 +234,9 @@ namespace ProxiStack
         /// Füllt ausschließlich bereits vorhandene, kompatible Rucksack-Stacks auf.
         /// Leere Slots werden nie als Ziel verwendet, sodass Restock keine neuen
         /// Stacks und keine zuvor nicht vorhandenen Gegenstände anlegen kann.
+        /// Gesperrte Quell-Slots im Behälter werden übersprungen.
         /// </summary>
-        private static bool FillExistingBackpackStacks(Bag bag, ItemStack[] sourceStacks)
+        private static bool FillExistingBackpackStacks(Bag bag, ItemStack[] sourceStacks, ItemStackGrid sourceGrid = null)
         {
             if (bag == null || sourceStacks == null || sourceStacks.Length == 0)
                 return false;
@@ -257,6 +258,9 @@ namespace ProxiStack
 
                 for (int sourceIndex = 0; sourceIndex < sourceStacks.Length; sourceIndex++)
                 {
+                    if (ContainerHelper.IsSlotLocked(sourceGrid, sourceIndex))
+                        continue;
+
                     ItemStack sourceStack = sourceStacks[sourceIndex];
                     if (sourceStack == null || sourceStack.IsEmpty() || sourceStack.itemValue == null)
                         continue;
@@ -288,13 +292,67 @@ namespace ProxiStack
         // ============================================================
         // SLOT LOCK
         // ============================================================
+        public static bool IsLockHotkeyHeld()
+        {
+            var config = ProxiStackMod.Instance?.Config;
+            if (config == null || !config.EnableForLock) return false;
+
+            KeyCode[] keys = config.LockHotkeys;
+            if (keys == null || keys.Length == 0)
+                return Input.GetKey(KeyCode.LeftAlt);
+
+            for (int i = 0; i < keys.Length; i++)
+            {
+                if (!Input.GetKey(keys[i]))
+                    return false;
+            }
+            return true;
+        }
+
+        private static void ApplyLockIconColor(XUiController slot, Color32 color)
+        {
+            var iconSlot = slot?.GetChildById("iconSlotLock")?.ViewComponent as XUiV_Sprite;
+            if (iconSlot != null) iconSlot.Color = color;
+        }
+
+        private static void ApplyContainerLockUI(XUiController[] slots, XUiC_ContainerStandardControls controls, bool respectHasSlotLocks)
+        {
+            var config = ProxiStackMod.Instance?.Config;
+            if (config == null) return;
+
+            if (slots != null)
+            {
+                for (int i = 0; i < slots.Length; i++)
+                    ApplyLockIconColor(slots[i], config.LockIconColor);
+            }
+
+            if (controls != null)
+            {
+                var lockBtn = controls.GetChildById("btnToggleLockMode")?.ViewComponent;
+                if (lockBtn != null)
+                {
+                    if (!respectHasSlotLocks)
+                        lockBtn.IsVisible = config.LockModeIconVisible;
+                    else if (!config.LockModeIconVisible)
+                        lockBtn.IsVisible = false;
+                }
+            }
+        }
+
         public static void ToggleSlotLock(XUiC_ItemStack itemStack)
         {
             try
             {
                 if (itemStack == null) return;
+                if (ContainerControls != null && ContainerControls.UserLockMode) return;
+
                 itemStack.UserLockedSlot = !itemStack.UserLockedSlot;
                 BackpackWindow?.UpdateLockedSlots(ContainerControls);
+
+                var config = ProxiStackMod.Instance?.Config;
+                if (config != null)
+                    ApplyLockIconColor(itemStack, config.LockIconColor);
+
                 itemStack.xui?.PlayMenuClickSound();
             }
             catch (Exception ex)
@@ -308,24 +366,107 @@ namespace ProxiStack
             try
             {
                 if (Backpack == null) return;
-                var config = ProxiStackMod.Instance.Config;
-                XUiController[] slots = Backpack.GetItemStackControllers();
-
-                for (int i = 0; i < slots.Length; i++)
-                {
-                    var iconSlot = slots[i].GetChildById("iconSlotLock")?.ViewComponent as XUiV_Sprite;
-                    if (iconSlot != null) iconSlot.Color = config.LockIconColor;
-                }
-
-                if (ContainerControls != null)
-                {
-                    var lockBtn = ContainerControls.GetChildById("btnToggleLockMode")?.ViewComponent;
-                    if (lockBtn != null) lockBtn.IsVisible = config.LockModeIconVisible;
-                }
+                ApplyContainerLockUI(Backpack.GetItemStackControllers(), ContainerControls, false);
             }
             catch (Exception ex)
             {
                 Log.Warning($"[ProxiStack] UpdateLockedSlotUI: {ex.Message}");
+            }
+        }
+
+        public static void ToggleLootSlotLock(XUiC_LootWindow window, XUiC_ItemStack itemStack)
+        {
+            try
+            {
+                if (window == null || itemStack == null) return;
+                if (window.standardControls != null && window.standardControls.UserLockMode) return;
+
+                ItemStackGrid grid = window.te?.ItemGrid;
+                if (grid == null || grid.SlotLocks == null) return;
+                if (itemStack.SlotNumber < 0 || itemStack.SlotNumber >= grid.Length) return;
+
+                itemStack.UserLockedSlot = !itemStack.UserLockedSlot;
+                if (window.standardControls != null)
+                {
+                    window.UpdateLockedSlots(window.standardControls);
+                }
+                else
+                {
+                    grid.SetLocked(itemStack.SlotNumber, itemStack.UserLockedSlot);
+                    window.te.SetModified();
+                }
+
+                var config = ProxiStackMod.Instance?.Config;
+                if (config != null)
+                    ApplyLockIconColor(itemStack, config.LockIconColor);
+
+                ContainerHelper.InvalidateCraftingItemsCache();
+                itemStack.xui?.PlayMenuClickSound();
+            }
+            catch (Exception ex)
+            {
+                Log.Warning($"[ProxiStack] ToggleLootSlotLock: {ex.Message}");
+            }
+        }
+
+        public static void UpdateLootLockedSlotUI(XUiC_LootWindow window)
+        {
+            try
+            {
+                if (window == null) return;
+                ApplyContainerLockUI(window.lootContainer?.GetItemStackControllers(), window.standardControls, true);
+            }
+            catch (Exception ex)
+            {
+                Log.Warning($"[ProxiStack] UpdateLootLockedSlotUI: {ex.Message}");
+            }
+        }
+
+        public static void ToggleBagSlotLock(XUiC_BagContainer container, XUiC_ItemStack itemStack)
+        {
+            try
+            {
+                if (container == null || itemStack == null) return;
+                if (container.standardControls != null && container.standardControls.UserLockMode) return;
+
+                ItemStackGrid grid = container.Bag?.ItemGrid;
+                if (grid == null || grid.SlotLocks == null) return;
+                if (itemStack.SlotNumber < 0 || itemStack.SlotNumber >= grid.Length) return;
+
+                itemStack.UserLockedSlot = !itemStack.UserLockedSlot;
+                if (container.standardControls != null)
+                {
+                    container.UpdateLockedSlots(container.standardControls);
+                }
+                else
+                {
+                    grid.SetLocked(itemStack.SlotNumber, itemStack.UserLockedSlot);
+                    container.onBagModified?.Invoke();
+                }
+
+                var config = ProxiStackMod.Instance?.Config;
+                if (config != null)
+                    ApplyLockIconColor(itemStack, config.LockIconColor);
+
+                ContainerHelper.InvalidateCraftingItemsCache();
+                itemStack.xui?.PlayMenuClickSound();
+            }
+            catch (Exception ex)
+            {
+                Log.Warning($"[ProxiStack] ToggleBagSlotLock: {ex.Message}");
+            }
+        }
+
+        public static void UpdateBagLockedSlotUI(XUiC_BagContainer container)
+        {
+            try
+            {
+                if (container == null) return;
+                ApplyContainerLockUI(container.GetItemStackControllers(), container.standardControls, true);
+            }
+            catch (Exception ex)
+            {
+                Log.Warning($"[ProxiStack] UpdateBagLockedSlotUI: {ex.Message}");
             }
         }
     }

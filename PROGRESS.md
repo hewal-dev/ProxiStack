@@ -15,6 +15,24 @@ ProxiStack implements proximity-based crafting (crafting from nearby chests with
 > **Achtung bei Referenzcodes:** Das Vorbild "ProxiCraft" ist für die Legacy-Version 7DTD v2.6 (A21) geschrieben und wurde vom Autor nicht für v3.0 aktualisiert. Code darf **unter keinen Umständen** 1:1 kopiert werden (Methodennamen wie `GetAmmoCount` statt `GetAmmoCountToReload`, Parameternamen und TileEntity-Strukturen haben sich in v3.0 stark verändert!).
 
 
+## Stand: 2026-12-01 — Version 1.2.0: Slot-Sperren in Kisten, Fahrzeugen und Drohnen
+
+- **Neues Feature (Hewals Wunsch):** Linke Alt + Mausklick sperrt bzw. entsperrt Slots jetzt nicht nur im Rucksack, sondern auch in allen regulären Aufbewahrungsbehältern:
+  - Kisten & Welt-Behälter (`XUiC_LootWindow` / `TEFeatureStorage`)
+  - Fahrzeuge, Drohnen & Entity-Taschen (`XUiC_BagContainer` / `Bag`)
+- **Darstellung & Speicherung:** Gesperrte Slots nutzen Vanillas `ItemStackGrid.SlotLocks` + `UpdateLockedSlots(...)` und zeigen das rote Schloss-Symbol (`LockedSlotsIconColor`, Standard `255 0 0 255`) sowie optional den roten Rahmen (`LockedSlotsBorderColor`). Änderungen bleiben im Spielstand erhalten und sind mit Vanillas Schloss-Modus-Button (`btnToggleLockMode`) kompatibel.
+- **Voller ProxiStack-Schutz:** Gesperrte Behälter-Slots werden beim Proximity-Crafting, Reparieren, Upgraden, Nachladen, Bemalen, in der HUD-/Rezeptzählung, bei Challenges sowie beim Auffüllen (`Restock`) komplett übersprungen. Beim Klick wird der kurzlebige Crafting-Item-Cache sofort invalidiert.
+- **Verifikation:**
+  - `bash build.sh` → `BUILD SUCCESSFUL` (0 Warnungen, Harmony 2.13 Referenz).
+  - `python3 -m unittest -v tests/test_regressions.py` → **21/21 grün** (3 neue Tests in `ContainerSlotLockTests`).
+  - `monodis --userstrings ProxiStack.dll` → `[ProxiStack] Initializing ProxiStack v1.2.0`.
+  - Mono Harmony-Binde-Probe: 36 Patch-Klassen geprüft, 31 angewendet (inkl. aller 4 neuen `Patch_LootWindow_*` / `Patch_BagContainer_*`), nur die 5 bekannten Umgebungsartefakte.
+  - SHA-256 `ProxiStack.dll`: `e98ec209ef6a71dc0048981ed39fd9197219305a4823f8ddcc4f79e9685d9d62`.
+- **Offen:**
+  - [ ] **Livetest durch Hewal:** In Kiste, Fahrzeug und Drohne per `Linker Alt + Linksklick` Slots sperren (rotes Schloss-Symbol), Spiel neu öffnen/speichern, sowie prüfen, dass ProxiStack beim Craften und Auffüllen (`Restock`) nicht auf gesperrte Behälter-Slots zugreift.
+  - [ ] **NexusMods-Beschreibung überarbeiten (vor/beim Upload von v1.2.0):** `NEXUS_DESCRIPTION_DE.md`, `NEXUS_DESCRIPTION_EN.md` sowie die NexusMods-Seite überarbeiten und um die fehlenden Punkte ergänzen – insbesondere `Linke Alt + Linksklick` zum Sperren/Entsperren (rotes Schloss-Symbol) im Rucksack und in Kisten/Lagern, Fahrzeugen sowie Drohnen, den vollständigen ProxiStack-Schutz gesperrter Behälter-Plätze (Herstellen, Reparieren, Upgraden, Nachladen, Bemalen, Quests/Challenges, Auffüllen) sowie den Hinweis auf die Position der Schaltflächen in der Rucksack-Kopfzeile (seit v1.1.9).
+  - [ ] **Release-ZIP für v1.2.0 erstellen** (unter `releases/` liegt aktuell noch v1.1.9).
+
 > [!NOTE]
 > **Stand 11.10.2026 (abgeschlossen):** In `/home/hewal/7 Days/0 einzelne mods/ProxiStack/` liegt
 > wieder ein **sauberer Release-Build** (keine Diagnose mehr), Version 1.1.7,

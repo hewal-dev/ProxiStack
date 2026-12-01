@@ -29,6 +29,12 @@ namespace ProxiStack
         {
             get { return ContainerHelper.GetStorageItems(Storage); }
         }
+
+        /// <summary>ItemStackGrid des Containers oder null.</summary>
+        public ItemStackGrid ItemGrid
+        {
+            get { return Storage?.ItemGrid; }
+        }
     }
 
     /// <summary>
@@ -77,6 +83,28 @@ namespace ProxiStack
             ItemStackGrid grid = GetBagGrid(bag);
             if (grid == null) return null;
             return grid.items;
+        }
+
+        /// <summary>
+        /// Prüft, ob ein Slot in einem ItemStackGrid vom Spieler gesperrt ist.
+        /// ItemStackGrid.IsSlotLocked prüft intern bereits slotLocks == null und Obergrenze,
+        /// aber nicht slotIndex &lt; 0.
+        /// </summary>
+        public static bool IsSlotLocked(ItemStackGrid grid, int slotIndex)
+        {
+            if (grid == null || slotIndex < 0) return false;
+            return grid.IsSlotLocked(slotIndex);
+        }
+
+        /// <summary>
+        /// Invalidiert den kurzlebigen Crafting-Item-Cache (z. B. nach Ändern einer Slot-Sperre).
+        /// </summary>
+        public static void InvalidateCraftingItemsCache()
+        {
+            lock (CraftingItemsCacheLock)
+            {
+                CraftingItemsCacheTime = 0f;
+            }
         }
 
         /// <summary>
@@ -255,6 +283,7 @@ namespace ProxiStack
 
                     for (int k = 0; k < stacks.Length; k++)
                     {
+                        if (sources[i].IsSlotLocked(k)) continue;
                         ItemStack stack = stacks[k];
                         if (stack != null && !stack.IsEmpty())
                             results.Add(stack);
@@ -333,6 +362,7 @@ namespace ProxiStack
 
                     for (int k = 0; k < stacks.Length; k++)
                     {
+                        if (sources[i].IsSlotLocked(k)) continue;
                         ItemStack stack = stacks[k];
                         if (stack != null && !stack.IsEmpty() && stack.itemValue != null &&
                             stack.itemValue.type == item.type)
@@ -366,6 +396,7 @@ namespace ProxiStack
                     bool modified = false;
                     for (int k = 0; k < stacks.Length && removed < count; k++)
                     {
+                        if (source.IsSlotLocked(k)) continue;
                         ItemStack stack = stacks[k];
                         if (stack == null || stack.IsEmpty() || stack.itemValue == null) continue;
                         if (stack.itemValue.type != item.type) continue;
@@ -582,6 +613,7 @@ namespace ProxiStack
                                     {
                                         Type = StorageType.Container,
                                         Stacks = storageItems,
+                                        ItemGrid = storage.ItemGrid,
                                         TileEntity = composite
                                     });
                                 }
@@ -645,13 +677,15 @@ namespace ProxiStack
                             if (dx <= radius.x && dy <= radius.y && dz <= radius.z)
                             {
                                 Bag bag = entity.bag;
-                                ItemStack[] bagItems = GetBagItems(bag);
+                                ItemStackGrid bagGrid = GetBagGrid(bag);
+                                ItemStack[] bagItems = bagGrid?.items;
                                 if (bagItems == null) continue;
 
                                 sources.Add(new StorageSource
                                 {
                                     Type = isVehicle ? StorageType.Vehicle : StorageType.Drone,
                                     Stacks = bagItems,
+                                    ItemGrid = bagGrid,
                                     Entity = entity
                                 });
                             }
@@ -687,8 +721,14 @@ namespace ProxiStack
     {
         public StorageType Type;
         public ItemStack[] Stacks;
+        public ItemStackGrid ItemGrid;
         public TileEntity TileEntity;
         public Entity Entity;
+
+        public bool IsSlotLocked(int slotIndex)
+        {
+            return ContainerHelper.IsSlotLocked(ItemGrid, slotIndex);
+        }
 
         public void SetModified()
         {
