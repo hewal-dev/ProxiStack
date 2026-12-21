@@ -51,10 +51,9 @@ Expected path:
 [line]
 [heading][color=#e8892a]Requirements[/color][/heading]
 [list]
-[*]7 Days to Die V3.4.
 [*]EAC must be disabled.
 [*]No separate dependency download is required. The mod is compiled against the Harmony library that 7 Days to Die ships itself (Mods/0_TFP_Harmony). The package deliberately contains no Harmony DLL, because a second copy inside a mod folder can cause errors at startup. If you installed version 1.1.6 or older, delete Mods/ProxiStack/0Harmony.dll.
-[*]The mod works in multiplayer with hosted games and dedicated servers, but has not yet been extensively tested in multiplayer. Install it on the host or server and on every participating client.
+[*]The mod works in multiplayer with hosted games and dedicated servers and has been tested in multiplayer. If you notice any problems in multiplayer, please report them on the Bugs tab. Install it on the host or server and on every participating client.
 [/list]
 [line]
 [heading][color=#e8892a]Compatibility[/color][/heading]

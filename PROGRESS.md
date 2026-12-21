@@ -39,7 +39,7 @@ ProxiStack implements proximity-based crafting (crafting from nearby chests with
 - Mitspieler-Paket: `/home/hewal/Hermes/7d2d-v3-mods/_verteilung/ProxiStack-1.2.1.zip` (byte-gleich zum Release-ZIP).
 
 **Offen**
-- [ ] Beschreibung auf Nexus nennt weiter „7 Days to Die V3.4“ unter Requirements und „has not yet been extensively tested in multiplayer“ — bei Bedarf per `PATCH /mods/{id}` auf V3.5/Mehrspieler-Erfahrung anpassen.
+- [x] Beschreibung auf Nexus per `PATCH /mods/4548370378546` angepasst (21.12.2026): Versions-Voraussetzung „7 Days to Die V3.4“ aus Requirements entfernt (ältere Versionen bleiben über Old files wählbar), Mehrspieler-Satz auf „getestet, Fehler bitte über Bugs-Tab melden“ umgestellt. Rücklesen: kein `&lt;`, kein `V3.4`. Lokale EN/DE-Dateien nachgezogen.
 - [ ] 1.1.9-Changelog-Duplikate im Web-Formular aufräumen (weiterhin offen).
 
 ---

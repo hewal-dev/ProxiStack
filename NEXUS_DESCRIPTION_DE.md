@@ -68,10 +68,9 @@ Erwarteter Pfad:
 [heading][color=#e8892a]Voraussetzungen[/color][/heading]
 
 [list]
-[*]7 Days to Die V3.4;
 [*]EAC muss deaktiviert sein;
 [*]keine separat herunterzuladende Abhängigkeit – die Mod ist gegen die Harmony-Bibliothek kompiliert, die 7 Days to Die selbst mitliefert (Mods/0_TFP_Harmony). Im Paket ist bewusst [b]keine[/b] Harmony-DLL enthalten: eine zweite Kopie im Mod-Ordner kann beim Start Fehler verursachen. Falls du eine ältere Version (≤ 1.1.6) installiert hast, lösche Mods/ProxiStack/0Harmony.dll;
-[*]die Mod funktioniert im Mehrspielerbetrieb mit gehosteten Spielen und dedizierten Servern, wurde dort aber noch nicht ausgiebig getestet. Sie muss auf dem Host beziehungsweise Server und auf allen teilnehmenden Clients installiert sein.
+[*]die Mod funktioniert im Mehrspielerbetrieb mit gehosteten Spielen und dedizierten Servern und wurde dort bereits getestet. Falls dir im Mehrspielerbetrieb Fehler auffallen, melde sie bitte über den Reiter „Bugs“. Sie muss auf dem Host beziehungsweise Server und auf allen teilnehmenden Clients installiert sein.
 [/list]
 
 [line]
