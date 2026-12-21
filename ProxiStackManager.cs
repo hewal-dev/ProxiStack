@@ -109,7 +109,7 @@ namespace ProxiStack
 
                 var config = ProxiStackMod.Instance.Config;
                 var containers = ContainerHelper.FindNearbyContainersStash(
-                    new Vector3i(player.position), config.StashDistance);
+                    new Vector3i(player.position), config.StashDistance, player.entityId);
 
                 foreach (var result in containers)
                 {
@@ -192,7 +192,7 @@ namespace ProxiStack
 
                 var config = ProxiStackMod.Instance.Config;
                 var containers = ContainerHelper.FindNearbyContainersStash(
-                    new Vector3i(player.position), config.StashDistance);
+                    new Vector3i(player.position), config.StashDistance, player.entityId);
 
                 foreach (var result in containers)
                 {

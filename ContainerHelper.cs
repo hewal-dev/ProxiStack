@@ -52,6 +52,189 @@ namespace ProxiStack
         private static bool CraftingItemsCacheIncludeLocked;
         private static float CraftingItemsCacheTime;
 
+        private const long StashReservationDurationTicks = TimeSpan.TicksPerSecond;
+
+        private struct StashReservation
+        {
+            public int PlayerEntityId;
+            public long ExpiresAtTicks;
+        }
+
+        private static readonly object StashReservationsLock = new object();
+        private static readonly Dictionary<Vector3i, StashReservation> StashReservations = new Dictionary<Vector3i, StashReservation>();
+
+        /// <summary>
+        /// Reserviert eine Kiste auf Dedicated Server / lokalem Host kurzzeitig (1 s)
+        /// für einen Spieler, damit zwei gleichzeitige Stash-/Restock-Anfragen nicht
+        /// dieselbe Kiste erhalten und sich gegenseitig überschreiben.
+        /// Derselbe Spieler darf per Doppelklick (FillAndCreate) sofort erneut zugreifen.
+        /// </summary>
+        public static bool TryReserveContainerForPlayer(Vector3i position, int playerEntityId)
+        {
+            if (playerEntityId < 0) return true;
+
+            ConnectionManager conn = ConnectionManager.Instance;
+            if (conn == null || !conn.IsServer || conn.IsSinglePlayer)
+                return true;
+
+            lock (StashReservationsLock)
+            {
+                long now = DateTime.UtcNow.Ticks;
+
+                List<Vector3i> expired = null;
+                foreach (var kvp in StashReservations)
+                {
+                    if (kvp.Value.ExpiresAtTicks <= now)
+                    {
+                        if (expired == null) expired = new List<Vector3i>();
+                        expired.Add(kvp.Key);
+                    }
+                }
+                if (expired != null)
+                {
+                    for (int i = 0; i < expired.Count; i++)
+                        StashReservations.Remove(expired[i]);
+                }
+
+                if (StashReservations.TryGetValue(position, out StashReservation existing) &&
+                    existing.ExpiresAtTicks > now &&
+                    existing.PlayerEntityId != playerEntityId)
+                {
+                    return false;
+                }
+
+                StashReservations[position] = new StashReservation
+                {
+                    PlayerEntityId = playerEntityId,
+                    ExpiresAtTicks = now + StashReservationDurationTicks
+                };
+                return true;
+            }
+        }
+
+        /// <summary>
+        /// Prüft auf Dedicated Server / lokalem Host, ob eine Kiste gerade für einen
+        /// anderen Spieler kurzzeitig zum Einlagern/Auffüllen reserviert ist.
+        /// </summary>
+        public static bool IsContainerReservedByOtherPlayer(Vector3i position, int playerEntityId)
+        {
+            if (playerEntityId < 0) return false;
+
+            ConnectionManager conn = ConnectionManager.Instance;
+            if (conn == null || !conn.IsServer || conn.IsSinglePlayer)
+                return false;
+
+            lock (StashReservationsLock)
+            {
+                long now = DateTime.UtcNow.Ticks;
+                if (StashReservations.TryGetValue(position, out StashReservation existing) &&
+                    existing.ExpiresAtTicks > now &&
+                    existing.PlayerEntityId != playerEntityId)
+                {
+                    return true;
+                }
+                return false;
+            }
+        }
+
+        private static bool IsLockTargetLockedOnServer(ILockTarget target)
+        {
+            if (target == null) return false;
+            ConnectionManager conn = ConnectionManager.Instance;
+            if (conn == null || !conn.IsServer) return false;
+            LockManager lockManager = LockManager.Instance;
+            if (lockManager == null) return false;
+            return lockManager.IsLockedServer(target, 0);
+        }
+
+        private static bool IsLockTargetLockedByLocalPlayer(ILockTarget target)
+        {
+            if (target == null) return false;
+            LockManager lockManager = LockManager.Instance;
+            if (lockManager == null) return false;
+            return lockManager.IsLockedByLocalPlayer(target, 0);
+        }
+
+        /// <summary>
+        /// Prüft auf Dedicated Server / lokalem Host, ob ein Ziel von einem anderen
+        /// Spieler gesperrt ist. Vom lokalen Spieler selbst geöffnete Ziele (z. B. das
+        /// eigene Arbeitsstation-Ausgabefach, v1.1.7) bleiben nutzbar.
+        /// </summary>
+        public static bool IsTargetLockedByOtherPlayer(ILockTarget target)
+        {
+            if (target == null) return false;
+            if (!IsLockTargetLockedOnServer(target)) return false;
+            if (IsLockTargetLockedByLocalPlayer(target)) return false;
+            return true;
+        }
+
+        /// <summary>
+        /// Prüft, ob ein Container gerade in Benutzung ist.
+        /// v3.3/v3.4: TileEntity.IsUserAccessing() ist rein client-lokal und auf dem Server
+        /// bei Remote-Spielern immer false; die serverweite Sperre liegt im LockManager.
+        /// </summary>
+        public static bool IsContainerInUse(TileEntityComposite composite, TEFeatureStorage storage)
+        {
+            if (composite == null) return false;
+            if (composite.IsUserAccessing()) return true;
+
+            ConnectionManager conn = ConnectionManager.Instance;
+            if (conn != null && conn.IsServer)
+            {
+                if (IsLockTargetLockedOnServer(storage)) return true;
+                if (IsLockTargetLockedOnServer(composite)) return true;
+
+                ITileEntityFeature[] features = composite.modulesInternalOrder;
+                if (features != null)
+                {
+                    for (int i = 0; i < features.Length; i++)
+                    {
+                        if (features[i] is ILockTarget lockTarget && IsLockTargetLockedOnServer(lockTarget))
+                            return true;
+                    }
+                }
+            }
+            else
+            {
+                if (IsLockTargetLockedByLocalPlayer(storage)) return true;
+                if (IsLockTargetLockedByLocalPlayer(composite)) return true;
+
+                ITileEntityFeature[] features = composite.modulesInternalOrder;
+                if (features != null)
+                {
+                    for (int i = 0; i < features.Length; i++)
+                    {
+                        if (features[i] is ILockTarget lockTarget && IsLockTargetLockedByLocalPlayer(lockTarget))
+                            return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Prüft, ob ein Container von einem anderen Spieler per LockManager gesperrt ist.
+        /// </summary>
+        public static bool IsContainerLockedByOtherPlayer(TileEntityComposite composite, TEFeatureStorage storage)
+        {
+            if (composite == null) return false;
+            if (IsTargetLockedByOtherPlayer(storage)) return true;
+            if (IsTargetLockedByOtherPlayer(composite)) return true;
+
+            ITileEntityFeature[] features = composite.modulesInternalOrder;
+            if (features != null)
+            {
+                for (int i = 0; i < features.Length; i++)
+                {
+                    if (features[i] is ILockTarget lockTarget && IsTargetLockedByOtherPlayer(lockTarget))
+                        return true;
+                }
+            }
+
+            return false;
+        }
+
         /// <summary>
         /// Liefert das ItemStack[] eines Storage-Features.
         /// v3.3: TEFeatureStorage implementiert IInventory, der Itemspeicher liegt aber
@@ -129,6 +312,16 @@ namespace ProxiStack
         /// </summary>
         public static List<ContainerResult> FindNearbyContainersStash(Vector3i center, Vector3i distance)
         {
+            return FindNearbyContainersStash(center, distance, -1);
+        }
+
+        /// <summary>
+        /// Findet Container in ProxiStack-Format (kubisch mit Offset) via Chunk-Lookup.
+        /// Wenn <paramref name="actingPlayerEntityId"/> &gt;= 0 übergeben wird, werden
+        /// gefundene freie Container auf Server/Host kurzzeitig für diesen Spieler reserviert.
+        /// </summary>
+        public static List<ContainerResult> FindNearbyContainersStash(Vector3i center, Vector3i distance, int actingPlayerEntityId)
+        {
             var results = new List<ContainerResult>();
 
             try
@@ -171,7 +364,10 @@ namespace ProxiStack
 
                                 if (!IsEligibleContainer(composite, storage)) continue;
 
-                                if (composite.IsUserAccessing())
+                                if (IsContainerInUse(composite, storage))
+                                    continue;
+
+                                if (actingPlayerEntityId >= 0 && !TryReserveContainerForPlayer(tePos, actingPlayerEntityId))
                                     continue;
 
                                 results.Add(new ContainerResult(composite, storage));
@@ -234,7 +430,7 @@ namespace ProxiStack
 
                                 if (!IsEligibleContainer(composite, storage)) continue;
 
-                                if (composite.IsUserAccessing())
+                                if (IsContainerInUse(composite, storage))
                                     continue;
 
                                 results.Add(new ContainerResult(composite, storage));
@@ -445,7 +641,7 @@ namespace ProxiStack
                 TEFeatureStorage storage = composite.GetFeature<TEFeatureStorage>();
                 if (storage == null) return new ContainerResult(null, null);
 
-                if (composite.IsUserAccessing())
+                if (IsContainerInUse(composite, storage))
                     return new ContainerResult(null, null);
 
                 return new ContainerResult(composite, storage);
@@ -562,6 +758,9 @@ namespace ProxiStack
                 World world = GameManager.Instance.World;
                 if (world == null || world.ChunkCache == null) return sources;
 
+                EntityPlayerLocal localPlayer = world.GetPrimaryPlayer();
+                int localPlayerId = localPlayer != null ? localPlayer.entityId : -1;
+
                 int minChunkX = (center.x - radius.x) >> 4;
                 int maxChunkX = (center.x + radius.x) >> 4;
                 int minChunkZ = (center.z - radius.z) >> 4;
@@ -609,6 +808,10 @@ namespace ProxiStack
 
                                     if (!IsEligibleContainer(composite, storage)) continue;
 
+                                    if (IsContainerLockedByOtherPlayer(composite, storage)) continue;
+
+                                    if (localPlayerId >= 0 && IsContainerReservedByOtherPlayer(tePos, localPlayerId)) continue;
+
                                     sources.Add(new StorageSource
                                     {
                                         Type = StorageType.Container,
@@ -620,6 +823,8 @@ namespace ProxiStack
                                 else if (config.PullFromWorkstationOutputs && te is TileEntityWorkstation workstation)
                                 {
                                     if (!workstation.IsPlayerPlaced) continue;
+
+                                    if (IsTargetLockedByOtherPlayer(workstation)) continue;
 
                                     // v1.1.6: NUR das Ausgabefach (output) zählt als Crafting-Quelle.
                                     // Das Arbeits-/Einschmelzfach (input) wird bewusst NICHT mehr
@@ -641,6 +846,8 @@ namespace ProxiStack
                                 }
                                 else if (config.PullFromDewCollectors && te is TileEntityCollector collector)
                                 {
+                                    if (IsTargetLockedByOtherPlayer(collector)) continue;
+
                                     if (collector.itemsInternal != null)
                                     {
                                         sources.Add(new StorageSource
@@ -656,8 +863,7 @@ namespace ProxiStack
                     }
                 }
 
-                EntityPlayerLocal player = GameManager.Instance?.World?.GetPrimaryPlayer();
-                if (player != null)
+                if (localPlayer != null)
                 {
                     for (int i = 0; i < world.Entities.list.Count; i++)
                     {
@@ -669,6 +875,8 @@ namespace ProxiStack
 
                         if ((isVehicle && config.PullFromVehicles) || (isDrone && config.PullFromDrones))
                         {
+                            if (IsTargetLockedByOtherPlayer(entity)) continue;
+
                             Vector3 entityPos = entity.position;
                             int dx = Math.Abs((int)entityPos.x - center.x);
                             int dy = Math.Abs((int)entityPos.y - center.y);

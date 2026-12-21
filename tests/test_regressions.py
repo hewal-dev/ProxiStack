@@ -275,14 +275,73 @@ class ContainerSlotLockTests(unittest.TestCase):
         self.assertIn("result.ItemGrid", method_body(manager, "public static void PerformRestockClient("))
 
 
+class MultiplayerContainerLockTests(unittest.TestCase):
+    def test_container_in_use_checks_lock_manager_and_features(self):
+        helper = HELPER.read_text(encoding="utf-8")
+        body = method_body(helper, "public static bool IsContainerInUse(")
+        self.assertIn("IsUserAccessing()", body)
+        self.assertIn("IsLockTargetLockedOnServer", body)
+        self.assertIn("IsLockTargetLockedByLocalPlayer", body)
+        self.assertIn("modulesInternalOrder", body)
+        self.assertIn("conn.IsServer", body)
+
+        server_lock = method_body(helper, "private static bool IsLockTargetLockedOnServer(")
+        self.assertIn("LockManager.Instance", server_lock)
+        self.assertIn("IsLockedServer(target, 0)", server_lock)
+
+        local_lock = method_body(helper, "private static bool IsLockTargetLockedByLocalPlayer(")
+        self.assertIn("LockManager.Instance", local_lock)
+        self.assertIn("IsLockedByLocalPlayer(target, 0)", local_lock)
+
+    def test_other_player_lock_preserves_local_workstation_output(self):
+        helper = HELPER.read_text(encoding="utf-8")
+        body = method_body(helper, "public static bool IsTargetLockedByOtherPlayer(")
+        self.assertIn("IsLockTargetLockedOnServer(target)", body)
+        self.assertIn("IsLockTargetLockedByLocalPlayer(target)", body)
+
+    def test_reservation_is_server_multiplayer_only_and_per_player(self):
+        helper = HELPER.read_text(encoding="utf-8")
+        body = method_body(helper, "public static bool TryReserveContainerForPlayer(")
+        self.assertIn("!conn.IsServer || conn.IsSinglePlayer", body)
+        self.assertIn("existing.PlayerEntityId != playerEntityId", body)
+        self.assertIn("StashReservationsLock", body)
+
+    def test_all_container_lookups_use_lock_manager_guards(self):
+        helper = HELPER.read_text(encoding="utf-8")
+        stash_body = method_body(helper, "public static List<ContainerResult> FindNearbyContainersStash(Vector3i center, Vector3i distance, int actingPlayerEntityId)")
+        self.assertIn("IsContainerInUse(composite, storage)", stash_body)
+        self.assertIn("TryReserveContainerForPlayer(tePos, actingPlayerEntityId)", stash_body)
+
+        nearby_body = method_body(helper, "public static List<ContainerResult> FindNearbyContainers(")
+        self.assertIn("IsContainerInUse(composite, storage)", nearby_body)
+
+        pos_body = method_body(helper, "public static ContainerResult GetLootableAtPosition(")
+        self.assertIn("IsContainerInUse(composite, storage)", pos_body)
+
+        sources_body = method_body(helper, "public static List<StorageSource> GetNearbySources(")
+        self.assertIn("IsContainerLockedByOtherPlayer(composite, storage)", sources_body)
+        self.assertIn("IsContainerReservedByOtherPlayer(tePos, localPlayerId)", sources_body)
+        self.assertIn("IsTargetLockedByOtherPlayer(workstation)", sources_body)
+        self.assertIn("IsTargetLockedByOtherPlayer(collector)", sources_body)
+        self.assertIn("IsTargetLockedByOtherPlayer(entity)", sources_body)
+
+    def test_stash_and_restock_callers_pass_acting_player_id(self):
+        net_pkg = (ROOT / "NetPackageProxiStack.cs").read_text(encoding="utf-8")
+        self.assertIn("FindNearbyContainersStash(center, config.StashDistance, playerEntityId)", net_pkg)
+
+        manager = MANAGER.read_text(encoding="utf-8")
+        self.assertIn("config.StashDistance, player.entityId", method_body(manager, "public static void PerformStashLocal()"))
+        self.assertIn("config.StashDistance, player.entityId", method_body(manager, "public static void PerformRestockLocal()"))
+
+
 class VersionTests(unittest.TestCase):
-    def test_release_version_is_1_2_0(self):
+    def test_release_version_is_1_2_1(self):
         root = ET.parse(MODINFO).getroot()
         version_element = root.find("Version")
         if version_element is None:
             self.fail("ModInfo.xml has no Version element")
         version = version_element.attrib["value"]
-        self.assertEqual("1.2.0", version)
+        self.assertEqual("1.2.1", version)
 
     def test_startup_banner_matches_modinfo_version(self):
         """Startmeldung und ModInfo.xml dürfen nicht auseinanderlaufen."""

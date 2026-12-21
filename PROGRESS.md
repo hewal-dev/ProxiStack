@@ -15,6 +15,32 @@ ProxiStack implements proximity-based crafting (crafting from nearby chests with
 > **Achtung bei Referenzcodes:** Das Vorbild "ProxiCraft" ist für die Legacy-Version 7DTD v2.6 (A21) geschrieben und wurde vom Autor nicht für v3.0 aktualisiert. Code darf **unter keinen Umständen** 1:1 kopiert werden (Methodennamen wie `GetAmmoCount` statt `GetAmmoCountToReload`, Parameternamen und TileEntity-Strukturen haben sich in v3.0 stark verändert!).
 
 
+## Stand: 2026-12-21 — Version 1.2.1: Multiplayer-Kistenschutz über LockManager
+
+- **Anlass (Hewal, Gameplay auf eigenem Dedicated Server):** Wenn ein Spieler in einer Kiste war und ein anderer Spieler per ProxiStack einsortierte, wurden die betroffenen Items aus dem Rucksack entfernt und gingen dauerhaft verloren.
+- **Ursache (Log + IL Assembly-CSharp v3.3/v3.4):**
+  - `TileEntity.IsUserAccessing()` liest nur das rein client-lokale Feld `bUserAccessing`; auf Dedicated Server und Listen-Server bleibt es für Remote-Spieler `false`.
+  - `NetPackageProxiStack.ProcessPackage` rief `FindNearbyContainersStash` auf dem Server auf und gab geöffnete Kisten als frei zurück.
+  - Vanillas `TEFeatureStorage.readInternal` verwirft eingehende Server-Updates bei offener Kiste (`IsUserAccessing() == true`). Sobald der erste Spieler die Kiste schließt oder verändert, überschreibt sein alter Stand die eingelagerten Items.
+  - In `server.log` (20.12.) liefen 230 `NetPackageProxiStack`-Pakete; in den Client-Logs (16.12. & 20.12.) tauchte `[LockManager] Failed to lock TEFeatureStorage on channel 0. It is already locked by another player.` mehrfach auf.
+- **Fix (v1.2.1 — Dedicated Server, lokaler Host & Singleplayer):**
+  - `ContainerHelper.cs`: Zentrale `LockManager.Instance`-Prüfungen (`IsContainerInUse`, `IsContainerLockedByOtherPlayer`, `IsTargetLockedByOtherPlayer`), inklusive Prüfung aller `ILockTarget`-Features in `composite.modulesInternalOrder`. Auf dem Server/Host bleibt das vom lokalen Spieler selbst geöffnete Arbeitsstation-Ausgabefach (v1.1.7) dank `IsLockedByLocalPlayer` weiter nutzbar.
+  - `ContainerHelper.cs`: Thread-sichere, kurzlebige 1-Sekunden-Reservierung (`TryReserveContainerForPlayer` / `IsContainerReservedByOtherPlayer`), nur im Multiplayer auf Server/Host aktiv (`IsServer && !IsSinglePlayer`). Derselbe Spieler kann per Doppelklick (`FillAndCreate`) sofort erneut einlagern.
+  - `NetPackageProxiStack.cs` & `ProxiStackManager.cs`: `playerEntityId` / `player.entityId` wird bei `FindNearbyContainersStash` übergeben.
+  - `ContainerHelper.GetNearbySources`: schützt auch Kisten, Arbeitsstationen, Dew-Kollektoren, Fahrzeuge und Drohnen vor Zugriffen, wenn ein anderer Spieler sie gesperrt hält.
+- **Verifikation:**
+  - `bash build.sh` → `BUILD SUCCESSFUL` (0 Fehler, 0 Warnungen, Harmony 2.13 Referenz).
+  - `python3 -m unittest -v tests/test_regressions.py` → **26/26 grün** (5 neue Tests in `MultiplayerContainerLockTests`, Versionstest `1.2.1`).
+  - `monodis --userstrings ProxiStack.dll` → `[ProxiStack] Initializing ProxiStack v1.2.1`.
+  - `monodis --memberref ProxiStack.dll` → `LockManager.get_Instance`, `LockManager.IsLockedServer`, `LockManager.IsLockedByLocalPlayer`, `TileEntityComposite.modulesInternalOrder` sauber aufgelöst.
+  - SHA-256 `ProxiStack.dll`: `7abd6959bd2c43ee580ea9fd0f0191a6317543c38cad81d846e2445baa2fe84c`.
+  - `dist/ProxiStack/`, `/home/hewal/7 Days/0 einzelne mods/ProxiStack/` (Sync per `sync.sh` nach `--dry-run`) und `/home/hewal/7 Days/Staffel 12 Ampelheini/ProxiStack/` (nur `ProxiStack.dll` + `ModInfo.xml`, Server-`ProxiStackConfig.xml` mit `StashDistance 50 50 50` unangetastet) aktualisiert.
+  - Release- & Mitspieler-ZIP erstellt (7 Laufzeitdateien, kein Harmony): `releases/ProxiStack-Proximity-Crafting-and-Stashing-1.2.1.zip` und `_verteilung/ProxiStack-1.2.1.zip`.
+- **Hinweis Server-Config:** `/home/hewal/7 Days/Staffel 12 Ampelheini/ProxiStack/ProxiStackConfig.xml` hat `<StashDistance>50 50 50</StashDistance>` (Abweichung zum Repo-Standard `15 15 15`) → beim Server-Update nur `ProxiStack.dll` und `ModInfo.xml` kopieren, **kein** `rsync --delete`.
+- **Offen:**
+  - [x] **Multiplayer-Livetest durch Hewal + Ampelheini (21.12.2026):** Auf dem Dedicated Server (`server.log`, `output_log_client__2026-12-21__13-23-22.txt`) getestet und bestätigt — `ProxiStack (1.2.1)` mit `stashDistance=(50,50,50)` sauber geladen, 11 Aktionen durch Ampelheini und 4 durch Hewal, 0 Fehler/Exceptions/LockManager-Warnungen.
+  - [ ] *(optional)* Lokales gehostetes Spiel (Host ↔ Client) noch separat kurz gegenprüfen; Release-Update für GitHub/NexusMods bei Bedarf vorbereiten.
+
 ## Stand: 2026-12-01 — Version 1.2.0: Slot-Sperren in Kisten, Fahrzeugen und Drohnen
 
 - **Neues Feature (Hewals Wunsch):** Linke Alt + Mausklick sperrt bzw. entsperrt Slots jetzt nicht nur im Rucksack, sondern auch in allen regulären Aufbewahrungsbehältern:

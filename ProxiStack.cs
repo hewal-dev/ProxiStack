@@ -18,7 +18,7 @@ namespace ProxiStack
             _instance = this;
             ModPath = _modInstance.Path;
 
-            Log.Out("[ProxiStack] Initializing ProxiStack v1.2.0");
+            Log.Out("[ProxiStack] Initializing ProxiStack v1.2.1");
 
             Config = new ProxiStackConfig();
             Config.Load(System.IO.Path.Combine(ModPath, "ProxiStackConfig.xml"));

@@ -1,6 +1,11 @@
 # Changelog – ProxiStack - Proximity Crafting & Stashing
 
-Aktuelle Version: `1.2.0`
+Aktuelle Version: `1.2.1`
+
+## [1.2.1] – 2026-12-21
+- **Behoben:** Im Mehrspieler (Dedicated Server und gehostete Spiele) werden Kisten, die gerade von einem anderen Spieler geöffnet sind, beim Einlagern und Auffüllen sicher übersprungen — Gegenstände bleiben im Rucksack statt verloren zu gehen.
+- **Verbessert:** Zusätzlicher Schutz gegen gleichzeitiges Einlagern mehrerer Spieler in dieselbe Kiste sowie gegen Eingriffe in gerade genutzte Kisten, Arbeitsstationen, Fahrzeuge und Drohnen beim Herstellen auf einem lokalen Host.
+- **Status:** Im Livetest bestätigt (noch nicht auf NexusMods)
 
 ## [1.2.0] – 2026-12-01
 - **Neu:** Plätze in Kisten/Lagern, Fahrzeugen und Drohnen lassen sich jetzt genauso wie im Rucksack per `Linker Alt + Linksklick` sperren und entsperren (mit rotem Schloss-Symbol).

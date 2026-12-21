@@ -106,7 +106,7 @@ namespace ProxiStack
                     var center = new Vector3i(player.position);
                     var offsets = new List<Vector3i>();
 
-                    var containers = ContainerHelper.FindNearbyContainersStash(center, config.StashDistance);
+                    var containers = ContainerHelper.FindNearbyContainersStash(center, config.StashDistance, playerEntityId);
                     foreach (var result in containers)
                     {
                         if (result.TileEntity != null)
