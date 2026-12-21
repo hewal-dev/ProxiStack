@@ -15,6 +15,35 @@ ProxiStack implements proximity-based crafting (crafting from nearby chests with
 > **Achtung bei Referenzcodes:** Das Vorbild "ProxiCraft" ist für die Legacy-Version 7DTD v2.6 (A21) geschrieben und wurde vom Autor nicht für v3.0 aktualisiert. Code darf **unter keinen Umständen** 1:1 kopiert werden (Methodennamen wie `GetAmmoCount` statt `GetAmmoCountToReload`, Parameternamen und TileEntity-Strukturen haben sich in v3.0 stark verändert!).
 
 
+## Stand: 2026-12-21 — v1.2.1 veröffentlicht (NexusMods + GitHub) und in allen Mod-Ordnern verteilt
+
+**Nexus (Mod 12082, interne ID `4548370378546`, Datei-Zeile `8103675`)**
+- Upload per API v3 (`POST /uploads` mit `md5` → `PUT` → `finalise` → `POST /mod-files/8103675/versions`), neue Version 1.2.1, `update_mod_version: true`, `previous_version_id` = 1.2.0 (`4548370420437`); 1.2.0 → *Old files*, keine Duplikat-Zeile.
+- Dateizeile umbenannt auf **ProxiStack for 7D2D 3.5** (`PUT /mod-files/8103675`), Datei-Beschreibung **`For 7DTD 3.5`** (über API gesetzt), Größe 39972 Bytes, `game_scoped_id` 55675.
+- Changelog (`POST /mods/4548370378546/changelogs`, anhängend):
+  `Fixed a multiplayer bug where stashed or restocked items could disappear when another player had the container open.`
+  `Containers, workstations, vehicles and drones currently in use by another player are now skipped when stashing, restocking and crafting.`
+- Per API zurückgelesen: Mod-Version 1.2.1, Version 9.0 = 1.2.1 main/primary mit description `For 7DTD 3.5`, Changelog-Eintrag vorhanden. Öffentliche Seite (Virenscan) noch nicht anonym nachgeprüft.
+
+**GitHub (`hewal-dev/ProxiStack`)**
+- Commit `22c9659` „ProxiStack 1.2.1 – Multiplayer-Kistenschutz …“, portable Build aus `git archive HEAD` → DLL `7abd6959…` byte-identisch.
+- Release https://github.com/hewal-dev/ProxiStack/releases/tag/v1.2.1 (Latest), Asset `ProxiStack-Proximity-Crafting-and-Stashing-1.2.1.zip` 39972 Bytes, SHA-256 `1ca745e75277667bfb81324f23a420b3e0ab999c8ea67e48a5bd7ea74c033ba0` = Nexus-Datei.
+- Master-Archiv ersetzt: `1 eigene Mods/V3_ProxiStack.zip` (39972 Bytes).
+
+**Mod-Ordner unter `/home/hewal/7 Days/` auf 1.2.1 aktualisiert (DLL `7abd6959…` überall identisch):**
+- `0 einzelne mods/ProxiStack` (war bereits 1.2.1, Laufzeitdateien abgeglichen)
+- `Staffel 12 Ampelheini/ProxiStack` (war bereits 1.2.1; `StashDistance 50 50 50` erhalten)
+- `2 Vanilla 30/ProxiStack` (war 1.1.2, `0Harmony.dll` entfernt)
+- `3 Besen/ProxiStack` (war 1.1.3, Laufzeitdateien ersetzt, `0Harmony.dll` entfernt; alte Quelldateien/medien/releases dort unangetastet)
+- `Wild West/ProxiStack` (war 1.1.9)
+- Mitspieler-Paket: `/home/hewal/Hermes/7d2d-v3-mods/_verteilung/ProxiStack-1.2.1.zip` (byte-gleich zum Release-ZIP).
+
+**Offen**
+- [ ] Beschreibung auf Nexus nennt weiter „7 Days to Die V3.4“ unter Requirements und „has not yet been extensively tested in multiplayer“ — bei Bedarf per `PATCH /mods/{id}` auf V3.5/Mehrspieler-Erfahrung anpassen.
+- [ ] 1.1.9-Changelog-Duplikate im Web-Formular aufräumen (weiterhin offen).
+
+---
+
 ## Stand: 2026-12-21 — Version 1.2.1: Multiplayer-Kistenschutz über LockManager
 
 - **Anlass (Hewal, Gameplay auf eigenem Dedicated Server):** Wenn ein Spieler in einer Kiste war und ein anderer Spieler per ProxiStack einsortierte, wurden die betroffenen Items aus dem Rucksack entfernt und gingen dauerhaft verloren.
